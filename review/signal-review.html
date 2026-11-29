@@ -26,6 +26,7 @@
   --l0: #33332f; --l0-ink: #c3c2b7; --l1: #b88a14; --l1-ink: #ffffff; --l2: #3f8d4c; --l2-ink: #ffffff; --l3: #6fcf86; --l3-ink: #0b2412;
   color-scheme: dark }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
 .wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -118,6 +119,19 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 .src-head h3 { margin: 0; font-size: 15.5px; } .src-head a { color: var(--accent); }
 .pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); white-space: nowrap; }
 .pill.gap { border-color: var(--warn); color: var(--warn); }
+.refl-form { display: grid; gap: 10px; }
+.refl-form .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.refl-form label.f { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--fg-2); }
+.refl-form input[type=url], .refl-form input[type=text] { font: inherit; font-size: 14px; color: inherit; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 10px; min-width: 0; }
+.refl-form textarea { min-height: 110px; }
+.btn.primary { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+.refl { display: grid; gap: 6px; border-left: 4px solid var(--accent); }
+.refl .meta { color: var(--muted); font-size: 12.5px; }
+.refl .text { margin: 0; white-space: pre-wrap; max-width: 72ch; }
+.refl .used { font-size: 13px; background: var(--surface-2); border-radius: 6px; padding: 6px 10px; color: var(--fg-2); }
+.refl a, .refl-form a { color: var(--accent); }
+.wkhead { font-family: var(--font-display); font-size: 17px; margin: 10px 0 0; }
+@media (max-width: 560px) { .refl-form .grid2 { grid-template-columns: 1fr; } }
 .srctype { font-family: var(--font-display); font-size: 17px; margin: 14px 0 0; }
 @media (max-width: 560px) { .signal.k-concept { margin-left: 0; } }
 @media (max-width: 560px) { .codebook dl { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
@@ -127,7 +141,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 <header class="top"><div class="wrap">
   <div><h1>Signal Review · Chile</h1><div class="sub" id="weeklabel">Policy Window Monitor, Protocol v0.4</div></div>
   <div class="row"><label for="week" class="sub">Week</label><select id="week"></select>
-    <div class="tabs" role="tablist"><button type="button" class="tab" role="tab" id="tab-signals" aria-selected="true" data-view="signals">Signals</button><button type="button" class="tab" role="tab" id="tab-sources" aria-selected="false" data-view="sources">Sources read</button></div></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab" role="tab" id="tab-signals" aria-selected="true" data-view="signals">Signals</button><button type="button" class="tab" role="tab" id="tab-sources" aria-selected="false" data-view="sources">Sources read</button><button type="button" class="tab" role="tab" id="tab-reflections" aria-selected="false" data-view="reflections">Your reflections</button></div></div>
   <div class="tally" id="tally" aria-live="polite"></div>
 </div></header>
 
@@ -139,6 +153,30 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   <section class="intro" id="intro-sources" hidden>
     <p>Every source in the log, with what the run read from it this week and the items it coded. Use the comment box to say what is missing or misread, for example a programme you heard that is not reflected. The next run reads these comments.</p>
   </section>
+
+  <section class="intro" id="intro-reflections" hidden>
+    <p>After you listen to or read something (a programme, a column, a newsletter, a conversation), write what you noticed and what the run should take into account: a topic that is building, a frame the run is missing, a source to weigh more or less, a signal you think is wrong. You can attach a PDF or a saved web page. Each reflection is kept separately and goes to the week it is written in; the Thursday and Friday runs read every reflection for their week and the week before, and write back how they used it.</p>
+  </section>
+  <section class="panel" id="refl-panel" hidden>
+    <h2>Add a reflection</h2>
+    <form class="refl-form" id="refl-form">
+      <div class="grid2">
+        <label class="f">What you listened to or read<select id="r-source"></select></label>
+        <label class="f">Topic (optional)<select id="r-topic"></select></label>
+      </div>
+      <div class="grid2">
+        <label class="f">Link (optional)<input type="url" id="r-link" placeholder="https://"></label>
+        <label class="f">For the week<select id="r-week"></select></label>
+      </div>
+      <div class="comment-box"><label for="r-text">Your reflection</label><div class="comment-row">
+        <textarea id="r-text" placeholder="e.g. In Tolerancia Cero the panel treated the public-sector pay deal as a separate fight from the budget; consider it a topic of its own"></textarea>
+        <button type="button" class="mic" data-mic="r-text" aria-label="Dictate your reflection" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      </div><div class="partial" id="partial-r-text"></div></div>
+      <div class="row" id="r-file-row" hidden><label class="f" style="flex:1">Attach a file (optional): a PDF, a saved web page or text<input type="file" id="r-file" accept=".pdf,.html,.htm,.txt,.md,.csv,.json,application/pdf,text/html,text/plain"></label></div>
+      <div class="row"><button type="submit" class="btn primary" id="r-save">Save reflection</button><span class="saved" id="r-status" aria-live="polite"></span></div>
+    </form>
+  </section>
+  <div id="reflections" style="display:grid;gap:12px" hidden></div>
 
   <section class="panel todo" id="todo" hidden></section>
 
@@ -202,6 +240,17 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 
   let db = null, user = null, dict = null, meId = "";
   let weeks = [], week = "", signals = [], decisions = {}, weekNote = null, sources = [], sourceNotes = {}, view = "signals";
+  let reflections = [], assets = null, reflSource = "";
+  // Weeks run Friday to Thursday; W10 started on Fri 13 Nov 2026.
+  const W10_START = Date.UTC(2026, 10, 13), DAY = 86400000;
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function weekOf(date) {
+    const d = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const n = 10 + Math.floor((d - W10_START) / (7 * DAY));
+    const a = new Date(W10_START + (n - 10) * 7 * DAY), b = new Date(a.getTime() + 6 * DAY);
+    const f = (x) => x.getUTCDate() + " " + MON[x.getUTCMonth()];
+    return { id: "W" + n, label: (a.getUTCMonth() === b.getUTCMonth() ? a.getUTCDate() : f(a)) + "–" + f(b) };
+  }
   let unsubs = [];
   const status = (msg) => { const el = $("#status"); el.textContent = msg; el.hidden = !msg; };
   const dom = (id) => "x" + id.replace(/[^A-Za-z0-9_-]/g, "_");
@@ -269,13 +318,13 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
         <li><b>${pc.length}</b> of ${cs.length} concept checks and <b>${ps.length}</b> of ${ss.length} stream levels are still to decide${topics.length ? `, in: ${topics.map(esc).join(", ")}` : ""}.</li>
         ${otherWeeks.length ? `<li>Other weeks still open: ${otherWeeks.map((w) => esc(w.id)).join(", ")} (choose them in the Week menu).</li>` : ""}
         <li>Check the <a href="#" data-goto="sources">Sources read</a> tab for anything missing from the programmes you follow.</li>
-        <li>Anything that is not about one signal goes in <b>Notes for this week</b> below.</li>
+        <li>Anything that is not about one signal goes in <b>Notes for this week</b> below, and what you noticed while listening or reading goes in <a href="#" data-goto="reflections">Your reflections</a>.</li>
         ${w && (w.audit || []).length ? `<li>The second-model check left these calls for you: <ul>${w.audit.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></li>` : ""}
         <li>The status document with open decisions: <a href="https://claude.ai/artifact/E8wY11rpETyEhwfPvA1d1M" target="_blank" rel="noopener">Where things stand</a>. The expert catalogue: <a href="https://claude.ai/artifact/PDLg8PPUNRX9fEYfiBWEyv" target="_blank" rel="noopener">protocol</a>.</li>
       </ul>
       <label class="toggle"><input type="checkbox" id="only-pending" ${onlyPending ? "checked" : ""}> Show only what is still to decide</label>`;
     $("#only-pending").addEventListener("change", (e) => { onlyPending = e.target.checked; render(); });
-    el.querySelector("[data-goto]").addEventListener("click", (e) => { e.preventDefault(); view = "sources"; render(); });
+    el.querySelectorAll("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); view = a.dataset.goto; render(); }));
   }
   function renderSignals() {
     const host = $("#signals");
@@ -319,20 +368,22 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
           <textarea id="c-${k}" data-srcnote placeholder="e.g. Tuesday's episode discussed pensions and is not here">${esc(n.comment || "")}</textarea>
           <button type="button" class="mic" data-mic="c-${k}" aria-label="Dictate a comment" ${dict ? "" : "hidden"}>${MIC}</button>
         </div><div class="partial" id="partial-c-${k}"></div><div class="saved">${n.at ? "Saved " + new Date(n.at).toLocaleString() : ""}</div></div>
+        <div class="row"><button type="button" class="btn" data-reflect="${esc(s.id)}">Add a reflection or a file for this source</button></div>
       </article>`;
     }).join("")).join("");
   }
 
   function render() {
     const w = weeks.find((x) => x.id === week);
-    $("#weeklabel").textContent = w ? `${w.id} · ${w.label}${w.partial ? " (partial)" : ""} · ${w.reviewStatus === "reviewed" ? "reviewed" : "awaiting review"}` : "Policy Window Monitor, Protocol v0.4";
+    $("#weeklabel").textContent = w ? `${w.id} · ${w.label}${w.partial ? " (partial)" : ""} · ${w.reviewStatus === "reviewed" ? "reviewed" : w.reviewStatus === "partly reviewed" ? "partly reviewed, published" : "awaiting review"}` : "Policy Window Monitor, Protocol v0.4";
     $("#weeknote-panel").hidden = !week || view !== "signals";
     $("#signals").hidden = view !== "signals"; $("#sources").hidden = view !== "sources";
     $("#intro-signals").hidden = view !== "signals"; $("#intro-sources").hidden = view !== "sources";
+    $("#intro-reflections").hidden = view !== "reflections"; $("#refl-panel").hidden = view !== "reflections"; $("#reflections").hidden = view !== "reflections";
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === view)));
     const active = document.activeElement && document.activeElement.id;
     $("#todo").hidden = view !== "signals";
-    if (view === "signals") renderSignals(); else { renderSources(); tally(); }
+    if (view === "signals") renderSignals(); else if (view === "sources") { renderSources(); tally(); } else { renderReflections(); tally(); }
     if (active && document.getElementById(active)) document.getElementById(active).focus();
   }
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { view = b.dataset.view; render(); }));
@@ -437,6 +488,73 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 
   $("#week").addEventListener("change", (e) => loadWeek(e.target.value));
 
+  function fillReflForm() {
+    const srcs = sources.length ? sources : [];
+    const cur = reflSource || $("#r-source").value;
+    $("#r-source").innerHTML = `<option value="">Something else (say what in your reflection)</option>` + srcs.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+    if (cur) $("#r-source").value = cur; reflSource = "";
+    const tps = []; signals.forEach((s) => { if (s.topic && !tps.some((t) => t[0] === s.topic)) tps.push([s.topic, s.topicName || s.topic]); });
+    const tcur = $("#r-topic").value;
+    $("#r-topic").innerHTML = `<option value="">Not about one topic</option>` + tps.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("") + `<option value="new">A new topic</option>`;
+    if (tcur) $("#r-topic").value = tcur;
+    const now = weekOf(new Date()), prev = weekOf(new Date(Date.now() - 7 * DAY));
+    const wcur = $("#r-week").value;
+    $("#r-week").innerHTML = `<option value="${now.id}">This week, ${now.id} (${now.label})</option><option value="${prev.id}">Last week, ${prev.id} (${prev.label})</option>`;
+    if (wcur) $("#r-week").value = wcur;
+    $("#r-file-row").hidden = !assets;
+  }
+  function renderReflections() {
+    fillReflForm();
+    const host = $("#reflections");
+    const live = reflections.filter((r) => !r.removed).sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+    if (!live.length) { host.innerHTML = `<p class="empty">No reflections yet. The first one you save appears here.</p>`; return; }
+    const wks = []; live.forEach((r) => { if (!wks.includes(r.week)) wks.push(r.week); });
+    host.innerHTML = wks.map((wk) => `<h2 class="wkhead">${esc(wk)}</h2>` + live.filter((r) => r.week === wk).map((r) => {
+      const link = r.link && /^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">link</a>` : "";
+      const files = (r.attachments || []).map((a) => `<a href="${esc("/_blob/" + a.id)}" target="_blank" rel="noopener">${esc(a.name || "attachment")}</a>`).join(" · ");
+      return `<article class="panel refl" data-refl="${esc(r.id)}">
+        <div class="meta">${esc(r.sourceName || "Other")}${r.topicName ? " · " + esc(r.topicName) : ""} · ${r.at ? esc(new Date(r.at).toLocaleString()) : ""}${link ? " · " + link : ""}${files ? " · " + files : ""}</div>
+        <p class="text">${esc(r.text)}</p>
+        ${r.used ? `<div class="used"><b>How the run used it:</b> ${esc(r.used)}</div>` : `<div class="meta">Not yet read by a run.</div>`}
+        <div class="row"><button type="button" class="btn" data-rm="${esc(r.id)}">Remove</button></div>
+      </article>`;
+    }).join("")).join("");
+  }
+  $("#reflections").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-rm]"); if (!b || !db) return;
+    if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Remove for good? Click again"; return; }
+    const r = reflections.find((x) => x.id === b.dataset.rm); if (!r) return;
+    try { await db.doc("reflections/" + r.id).set(Object.assign({}, r, { removed: true, at: r.at })); } catch (e) { status("Could not remove the reflection. Try again."); }
+  });
+  $("#sources").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-reflect]"); if (!b) return;
+    reflSource = b.dataset.reflect; view = "reflections"; render(); $("#r-text").focus();
+  });
+  $("#refl-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const text = $("#r-text").value.trim(), file = $("#r-file").files && $("#r-file").files[0];
+    if (!text && !file) { $("#r-status").textContent = "Write a reflection or attach a file first."; return; }
+    if (!db) { $("#r-status").textContent = "Sign in to claude.ai to save reflections."; return; }
+    $("#r-save").disabled = true; $("#r-status").textContent = file ? "Uploading the file…" : "Saving…";
+    const attachments = [];
+    try {
+      if (file && assets) {
+        if (file.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB");
+        const up = await assets.upload(file);
+        attachments.push({ id: up.id, name: file.name, contentType: up.contentType || file.type, sizeBytes: up.sizeBytes || file.size });
+      }
+      const srcId = $("#r-source").value, src = sources.find((s) => s.id === srcId);
+      const tId = $("#r-topic").value, tSig = signals.find((s) => s.topic === tId);
+      const wk = $("#r-week").value, at = new Date().toISOString();
+      const id = wk + "-" + Date.now().toString(36);
+      const link = $("#r-link").value.trim();
+      await db.doc("reflections/" + id).set({ week: wk, source: srcId.replace(/^W\d+-/, ""), sourceName: src ? src.name : "Other", topic: tId, topicName: tId === "new" ? "A new topic" : (tSig ? tSig.topicName : ""), link: /^https:\/\//.test(link) ? link : "", text, attachments, by: meId, at, used: "" });
+      $("#r-text").value = ""; $("#r-link").value = ""; $("#r-file").value = "";
+      $("#r-status").textContent = "Saved " + new Date(at).toLocaleString() + ". The next run will read it.";
+    } catch (e) { $("#r-status").textContent = "Could not save: " + (e && e.message ? e.message : "try again") + "."; }
+    $("#r-save").disabled = false;
+  });
+
   async function boot() {
     if (!window.claude || !window.claude.use) { status("Open this page on claude.ai, signed in, to review signals."); return; }
     const timer = setTimeout(() => status("The review store is taking a while to answer. Reload the page if nothing appears."), 10000);
@@ -445,6 +563,11 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     if (user) { try { const me = await user.me(); meId = me && me.id || ""; } catch (e) {} }
     db = await claude.use("db");
     if (!db) { clearTimeout(timer); status("Sign in to claude.ai to load and save reviews."); return; }
+    claude.use("assets").then((a) => { assets = a || null; if (view === "reflections") fillReflForm(); }).catch(() => {});
+    db.collection("reflections").onSnapshot((snap) => {
+      reflections = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+      if (view === "reflections" && !typing()) render();
+    }, () => {});
     db.collection("weeks").onSnapshot((snap) => {
       clearTimeout(timer);
       weeks = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.order || 0) - (a.order || 0));
