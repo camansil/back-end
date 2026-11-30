@@ -83,6 +83,10 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 .mic { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .mic svg { width: 18px; height: 18px; fill: none; stroke: var(--fg); stroke-width: 2; stroke-linecap: round; }
 .mic.live { background: var(--bad); border-color: var(--bad); } .mic.live svg { stroke: var(--surface); }
+.btn.rec { font-weight: 600; padding: 10px 16px; border-radius: 22px; }
+.btn.rec.live { background: var(--bad); border-color: var(--bad); color: var(--surface); }
+.voice-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; font-size: 11.5px; padding: 0 7px; border: 1px solid var(--border-strong); border-radius: 9px; margin-left: 4px; }
 .partial { font-size: 12.5px; color: var(--muted); font-style: italic; min-height: 1em; }
 .saved { font-size: 12px; color: var(--muted); }
 .empty { color: var(--muted); }
@@ -155,11 +159,13 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   </section>
 
   <section class="intro" id="intro-reflections" hidden>
-    <p>After you listen to or read something (a programme, a column, a newsletter, a conversation), write what you noticed and what the run should take into account: a topic that is building, a frame the run is missing, a source to weigh more or less, a signal you think is wrong. You can attach a PDF or a saved web page. Each reflection is kept separately and goes to the week it is written in; the Thursday and Friday runs read every reflection for their week and the week before, and write back how they used it.</p>
+    <p>After you listen to or read something (a podcast, a programme, a column, a newsletter, a conversation), record or write your impressions and what the run should take into account: a topic that is building, a frame the run is missing, a source to weigh more or less, a signal you think is wrong. You can attach a PDF or a saved web page. Each reflection is kept separately and goes to the week it is written in; the Thursday and Friday runs read every reflection for their week and the week before, and write back how they used it.</p>
   </section>
   <section class="panel" id="refl-panel" hidden>
     <h2>Add a reflection</h2>
     <form class="refl-form" id="refl-form">
+      <div class="row"><button type="button" class="btn rec" id="r-rec" data-mic="r-text" hidden>● Record your impressions</button><span class="partial" id="r-rec-state"></span></div>
+      <p class="voice-hint" id="r-voice-hint">Voice recording works on a computer, in Chrome or the Claude desktop app. On your phone, tap the box below and use your keyboard's microphone: speak your impressions and they are saved as text.</p>
       <div class="grid2">
         <label class="f">What you listened to or read<select id="r-source"></select></label>
         <label class="f">Topic (optional)<select id="r-topic"></select></label>
@@ -168,6 +174,14 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
         <label class="f">Link (optional)<input type="url" id="r-link" placeholder="https://"></label>
         <label class="f">For the week<select id="r-week"></select></label>
       </div>
+      <label class="f">What this says about the source (optional)<select id="r-view">
+        <option value="">Nothing in particular</option>
+        <option value="frame">It set the week's frame: read it first</option>
+        <option value="more">Worth more weight than it gets</option>
+        <option value="usual">Read it as usual</option>
+        <option value="less">Worth less weight: little policy content</option>
+        <option value="misread">The run misread or missed what it said</option>
+      </select></label>
       <div class="comment-box"><label for="r-text">Your reflection</label><div class="comment-row">
         <textarea id="r-text" placeholder="e.g. In Tolerancia Cero the panel treated the public-sector pay deal as a separate fight from the budget; consider it a topic of its own"></textarea>
         <button type="button" class="mic" data-mic="r-text" aria-label="Dictate your reflection" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -240,7 +254,8 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 
   let db = null, user = null, dict = null, meId = "";
   let weeks = [], week = "", signals = [], decisions = {}, weekNote = null, sources = [], sourceNotes = {}, view = "signals";
-  let reflections = [], assets = null, reflSource = "";
+  let reflections = [], assets = null, reflSource = "", reflVoice = false;
+  const VIEW_LABEL = { frame: "set the week's frame", more: "worth more weight", usual: "read as usual", less: "worth less weight", misread: "the run misread it" };
   // Weeks run Friday to Thursday; W10 started on Fri 13 Nov 2026.
   const W10_START = Date.UTC(2026, 10, 13), DAY = 86400000;
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -368,7 +383,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
           <textarea id="c-${k}" data-srcnote placeholder="e.g. Tuesday's episode discussed pensions and is not here">${esc(n.comment || "")}</textarea>
           <button type="button" class="mic" data-mic="c-${k}" aria-label="Dictate a comment" ${dict ? "" : "hidden"}>${MIC}</button>
         </div><div class="partial" id="partial-c-${k}"></div><div class="saved">${n.at ? "Saved " + new Date(n.at).toLocaleString() : ""}</div></div>
-        <div class="row"><button type="button" class="btn" data-reflect="${esc(s.id)}">Add a reflection or a file for this source</button></div>
+        <div class="row"><button type="button" class="btn" data-reflect="${esc(s.id)}">Add your impressions (voice, text or a file)</button></div>
       </article>`;
     }).join("")).join("");
   }
@@ -442,7 +457,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     micTarget = target;
     dict.start().catch((e) => {
       micTarget = null; document.querySelectorAll(".mic.live").forEach((x) => x.classList.remove("live"));
-      if (e && e.code === "not_granted") { dict = null; document.querySelectorAll(".mic").forEach((x) => x.hidden = true); }
+      if (e && e.code === "not_granted") { dict = null; document.querySelectorAll(".mic, .rec").forEach((x) => x.hidden = true); $("#r-voice-hint").hidden = false; }
     });
   });
   function initDictation() {
@@ -451,15 +466,20 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
       const ta = micTarget && document.getElementById(micTarget); if (!ta || !text) return;
       ta.value = (ta.value ? ta.value.replace(/\s*$/, " ") : "") + text.trim();
       const p = document.getElementById("partial-" + micTarget); if (p) p.textContent = "";
+      if (micTarget === "r-text") { reflVoice = true; return; }
       if (micTarget === "weeknote") saveWeekNote();
       else if (ta.matches("[data-srcnote]")) { const card = ta.closest("[data-src]"); if (card) saveSourceNote(card.dataset.src, ta.value); }
       else { const card = ta.closest(".signal"); if (card) saveDecision(card.dataset.id, { comment: ta.value }); }
     });
     dict.onState(({ state }) => {
-      document.querySelectorAll(".mic").forEach((x) => x.classList.toggle("live", state === "listening" && x.dataset.mic === micTarget));
+      document.querySelectorAll(".mic, .rec").forEach((x) => x.classList.toggle("live", state === "listening" && x.dataset.mic === micTarget));
+      const live = state === "listening" && micTarget === "r-text";
+      $("#r-rec").textContent = live ? "■ Stop recording" : "● Record your impressions";
+      $("#r-rec-state").textContent = live ? "Listening: speak your impressions" : (state === "finishing" ? "Writing down the last words…" : "");
       if (state !== "listening") { const p = micTarget && document.getElementById("partial-" + micTarget); if (p) p.textContent = ""; if (state === "idle") micTarget = null; }
     });
     document.querySelectorAll(".mic").forEach((x) => x.hidden = false);
+    $("#r-rec").hidden = false; $("#r-voice-hint").hidden = true;
   }
 
   const typing = () => { const a = document.activeElement; return a && a.matches && a.matches("textarea"); };
@@ -513,7 +533,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
       const link = r.link && /^https:\/\//.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">link</a>` : "";
       const files = (r.attachments || []).map((a) => `<a href="${esc("/_blob/" + a.id)}" target="_blank" rel="noopener">${esc(a.name || "attachment")}</a>`).join(" · ");
       return `<article class="panel refl" data-refl="${esc(r.id)}">
-        <div class="meta">${esc(r.sourceName || "Other")}${r.topicName ? " · " + esc(r.topicName) : ""} · ${r.at ? esc(new Date(r.at).toLocaleString()) : ""}${link ? " · " + link : ""}${files ? " · " + files : ""}</div>
+        <div class="meta">${esc(r.sourceName || "Other")}${r.via === "voice" ? '<span class="tag">voice</span>' : ""}${r.sourceView && VIEW_LABEL[r.sourceView] ? '<span class="tag">' + esc(VIEW_LABEL[r.sourceView]) + "</span>" : ""}${r.topicName ? " · " + esc(r.topicName) : ""} · ${r.at ? esc(new Date(r.at).toLocaleString()) : ""}${link ? " · " + link : ""}${files ? " · " + files : ""}</div>
         <p class="text">${esc(r.text)}</p>
         ${r.used ? `<div class="used"><b>How the run used it:</b> ${esc(r.used)}</div>` : `<div class="meta">Not yet read by a run.</div>`}
         <div class="row"><button type="button" class="btn" data-rm="${esc(r.id)}">Remove</button></div>
@@ -548,8 +568,8 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
       const wk = $("#r-week").value, at = new Date().toISOString();
       const id = wk + "-" + Date.now().toString(36);
       const link = $("#r-link").value.trim();
-      await db.doc("reflections/" + id).set({ week: wk, source: srcId.replace(/^W\d+-/, ""), sourceName: src ? src.name : "Other", topic: tId, topicName: tId === "new" ? "A new topic" : (tSig ? tSig.topicName : ""), link: /^https:\/\//.test(link) ? link : "", text, attachments, by: meId, at, used: "" });
-      $("#r-text").value = ""; $("#r-link").value = ""; $("#r-file").value = "";
+      await db.doc("reflections/" + id).set({ week: wk, source: srcId.replace(/^W\d+-/, ""), sourceName: src ? src.name : "Other", topic: tId, topicName: tId === "new" ? "A new topic" : (tSig ? tSig.topicName : ""), link: /^https:\/\//.test(link) ? link : "", text, attachments, sourceView: $("#r-view").value, via: reflVoice ? "voice" : "typed", by: meId, at, used: "" });
+      $("#r-text").value = ""; $("#r-link").value = ""; $("#r-file").value = ""; $("#r-view").value = ""; reflVoice = false;
       $("#r-status").textContent = "Saved " + new Date(at).toLocaleString() + ". The next run will read it.";
     } catch (e) { $("#r-status").textContent = "Could not save: " + (e && e.message ? e.message : "try again") + "."; }
     $("#r-save").disabled = false;
