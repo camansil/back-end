@@ -184,7 +184,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   </section>
 
   <section class="intro" id="intro-reflections" hidden>
-    <p>After you listen to or read something (a podcast, a programme, a column, a newsletter, a conversation), record or write your impressions and what the run should take into account: a topic that is building, a frame the run is missing, a source to weigh more or less, a signal you think is wrong. You can attach a PDF or a saved web page. Each reflection is kept separately and goes to the week it is written in; the Thursday and Friday runs read every reflection for their week and the week before, and write back how they used it.</p>
+    <p>After you listen to or read something (a podcast, a programme, a column, a newsletter, a conversation), record or write your impressions and what the run should take into account: a topic that is building, a frame the run is missing, a source to weigh more or less, a signal you think is wrong. You can attach a PDF or a saved web page. Each reflection is kept separately and goes to the week it is written in; the Thursday and Sunday runs read every reflection for their week and the week before, and write back how they used it.</p>
   </section>
   <section class="panel" id="refl-panel" hidden>
     <h2>Add a reflection</h2>
@@ -220,7 +220,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   <section class="quick" id="quick" hidden>
     <div class="panel">
       <h2>Quick note</h2>
-      <p class="sub" style="margin:0">After an episode: pick the show, say or type what struck you, save. The Thursday and Friday runs read every note.</p>
+      <p class="sub" style="margin:0">After an episode: pick the show, say or type what struck you, save. The Thursday and Sunday runs read every note.</p>
       <div class="q-label">1 · What did you listen to?</div>
       <div class="q-shows" id="q-shows" role="group" aria-label="What you listened to"></div>
       <div class="q-label">2 · What struck you?</div>
@@ -331,13 +331,16 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   const saveDraft = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ show: qShow, text: $("#q-text").value })); } catch (e) {} };
   const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
   const VIEW_LABEL = { frame: "set the week's frame", more: "worth more weight", usual: "read as usual", less: "worth less weight", misread: "the run misread it" };
-  // Weeks run Friday to Thursday; W10 started on Fri 13 Nov 2026.
-  const W10_START = Date.UTC(2026, 10, 13), DAY = 86400000;
+  // Weeks run Sunday to Saturday from W13 (Sun 6 Dec 2026). Up to W11 they ran Friday to Thursday
+  // (W10 started on Fri 13 Nov); W12 is the transition week, Fri 27 Nov to Sat 5 Dec.
+  const W10_START = Date.UTC(2026, 10, 13), W12_START = Date.UTC(2026, 10, 27), W13_START = Date.UTC(2026, 11, 6), DAY = 86400000;
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   function weekOf(date) {
     const d = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-    const n = 10 + Math.floor((d - W10_START) / (7 * DAY));
-    const a = new Date(W10_START + (n - 10) * 7 * DAY), b = new Date(a.getTime() + 6 * DAY);
+    let n, a, b;
+    if (d >= W13_START) { n = 13 + Math.floor((d - W13_START) / (7 * DAY)); a = new Date(W13_START + (n - 13) * 7 * DAY); b = new Date(a.getTime() + 6 * DAY); }
+    else if (d >= W12_START) { n = 12; a = new Date(W12_START); b = new Date(W13_START - DAY); }
+    else { n = 10 + Math.floor((d - W10_START) / (7 * DAY)); a = new Date(W10_START + (n - 10) * 7 * DAY); b = new Date(a.getTime() + 6 * DAY); }
     const f = (x) => x.getUTCDate() + " " + MON[x.getUTCMonth()];
     return { id: "W" + n, label: (a.getUTCMonth() === b.getUTCMonth() ? a.getUTCDate() : f(a)) + "–" + f(b) };
   }

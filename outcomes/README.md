@@ -1,6 +1,6 @@
 # Outcome log
 
-What happened to every policy window the monitor flagged: one row per topic and window. It is the record that later window forecasts are tested against (Implementation Plan, section 8.1), so it is kept from W11 by the Friday run and was backfilled for W1–W10 on 25 Nov 2026.
+What happened to every policy window the monitor flagged: one row per topic and window. It is the record that later window forecasts are tested against (Implementation Plan, section 8.1), so it is kept from W11 by the Friday run (from W12, the Sunday run) and was backfilled for W1–W10 on 25 Nov 2026.
 
 | Column | What it holds |
 | --- | --- |

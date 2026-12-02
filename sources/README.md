@@ -20,7 +20,7 @@ The log is a running document: add a row whenever you learn of a source worth wa
 | `added_by` | Who added it (`Cristian`, `suggested`, …) |
 | `added_on` | Date added, YYYY-MM-DD |
 | `notes` | Anything else: schedule, presenters, why it matters |
-| `run_day` | `Thursday` or `Friday`: which weekly run reads it. Sources that need transcription (radio, TV, talk shows, podcasts) are split between the two days; everything else is read on Friday |
+| `run_day` | `Thursday` or `Sunday`: which weekly run reads it (weeks run Sunday to Saturday). Sources that need transcription (radio, TV, talk shows, podcasts) are split between the two runs; everything else is read on Sunday |
 
 Keep commas inside a field wrapped in double quotes.
 
