@@ -139,13 +139,38 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 .srctype { font-family: var(--font-display); font-size: 17px; margin: 14px 0 0; }
 @media (max-width: 560px) { .signal.k-concept { margin-left: 0; } }
 @media (max-width: 560px) { .codebook dl { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
+.quick { display: grid; gap: 14px; }
+.q-label { font-size: 13px; font-weight: 600; color: var(--fg-2); margin: 4px 0 0; }
+.q-shows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.q-show { min-height: 56px; text-align: left; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; display: grid; gap: 3px; align-content: center; }
+.q-show small { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.q-show small.now { color: var(--accent); font-weight: 600; }
+.q-show[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.q-show:focus-visible, .q-mic:focus-visible, .q-save:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quick textarea#q-text { width: 100%; min-height: 170px; font-size: 17px; line-height: 1.45; padding: 12px; border-radius: 10px; }
+.btn.q-mic { width: 100%; min-height: 56px; font-size: 17px; border-radius: 28px; }
+.btn.q-save { width: 100%; min-height: 54px; font-size: 17px; border-radius: 10px; }
+.quick select, .quick input { font-size: 16px; }
+.quick details { display: grid; gap: 10px; }
+.quick details[open] summary { margin-bottom: 8px; }
+.q-more { display: grid; gap: 10px; }
+.q-more label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--fg-2); }
+.q-more input[type=url] { font: inherit; font-size: 16px; color: inherit; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 10px; min-width: 0; }
+.q-status { font-size: 14px; color: var(--fg-2); min-height: 1.2em; }
+.q-recent { display: grid; gap: 8px; }
+.q-recent h3 { font-size: 14px; margin: 4px 0 0; color: var(--fg-2); }
+.q-item { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; }
+.q-item .meta { color: var(--muted); font-size: 12.5px; }
+.q-item p { margin: 0; white-space: pre-wrap; font-size: 14px; }
+@media (max-width: 560px) { .tabs { flex-wrap: wrap; } .tab { padding: 6px 12px; } header.top .wrap { gap: 6px 10px; padding-block: 10px; } main { padding-block: 14px 48px; } }
+@media (max-width: 360px) { .q-shows { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <header class="top"><div class="wrap">
   <div><h1>Signal Review · Chile</h1><div class="sub" id="weeklabel">Policy Window Monitor, Protocol v0.4</div></div>
   <div class="row"><label for="week" class="sub">Week</label><select id="week"></select>
-    <div class="tabs" role="tablist"><button type="button" class="tab" role="tab" id="tab-signals" aria-selected="true" data-view="signals">Signals</button><button type="button" class="tab" role="tab" id="tab-sources" aria-selected="false" data-view="sources">Sources read</button><button type="button" class="tab" role="tab" id="tab-reflections" aria-selected="false" data-view="reflections">Your reflections</button></div></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab" role="tab" id="tab-signals" aria-selected="true" data-view="signals">Signals</button><button type="button" class="tab" role="tab" id="tab-sources" aria-selected="false" data-view="sources">Sources read</button><button type="button" class="tab" role="tab" id="tab-reflections" aria-selected="false" data-view="reflections">Your reflections</button><button type="button" class="tab" role="tab" id="tab-quick" aria-selected="false" data-view="quick">Quick note</button></div></div>
   <div class="tally" id="tally" aria-live="polite"></div>
 </div></header>
 
@@ -191,6 +216,39 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     </form>
   </section>
   <div id="reflections" style="display:grid;gap:12px" hidden></div>
+
+  <section class="quick" id="quick" hidden>
+    <div class="panel">
+      <h2>Quick note</h2>
+      <p class="sub" style="margin:0">After an episode: pick the show, say or type what struck you, save. The Thursday and Friday runs read every note.</p>
+      <div class="q-label">1 · What did you listen to?</div>
+      <div class="q-shows" id="q-shows" role="group" aria-label="What you listened to"></div>
+      <div class="q-label">2 · What struck you?</div>
+      <button type="button" class="btn rec q-mic" id="q-rec" data-mic="q-text" hidden>● Tap to speak</button>
+      <textarea id="q-text" lang="es" autocapitalize="sentences" placeholder="Qué se dijo, quién lo dijo y por qué importa"></textarea>
+      <div class="partial" id="partial-q-text"></div>
+      <p class="voice-hint" id="q-hint">To speak: tap the box, then the microphone on your keyboard. Dictation follows your keyboard's language, so switch the keyboard to Español before speaking in Spanish.</p>
+      <details id="q-details"><summary>More: topic, link, week, file</summary>
+        <div class="q-more">
+          <label>Topic (optional)<select id="q-topic"></select></label>
+          <label>What this says about the source (optional)<select id="q-view">
+            <option value="">Nothing in particular</option>
+            <option value="frame">It set the week's frame: read it first</option>
+            <option value="more">Worth more weight than it gets</option>
+            <option value="usual">Read it as usual</option>
+            <option value="less">Worth less weight: little policy content</option>
+            <option value="misread">The run misread or missed what it said</option>
+          </select></label>
+          <label>Link (optional)<input type="url" id="q-link" placeholder="https://"></label>
+          <label>For the week<select id="q-week"></select></label>
+          <label id="q-file-row" hidden>Attach a file (optional): a PDF, a saved web page or text<input type="file" id="q-file" accept=".pdf,.html,.htm,.txt,.md,.csv,.json,application/pdf,text/html,text/plain"></label>
+        </div>
+      </details>
+      <button type="button" class="btn primary q-save" id="q-save">Save note</button>
+      <div class="q-status" id="q-status" aria-live="polite"></div>
+    </div>
+    <div class="q-recent" id="q-recent"></div>
+  </section>
 
   <section class="panel todo" id="todo" hidden></section>
 
@@ -255,6 +313,23 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   let db = null, user = null, dict = null, meId = "";
   let weeks = [], week = "", signals = [], decisions = {}, weekNote = null, sources = [], sourceNotes = {}, view = "signals";
   let reflections = [], assets = null, reflSource = "", reflVoice = false;
+  // Quick note: the shows Cristian listens to every week, by the day they air (0 = Sunday).
+  const SHOWS = [
+    { key: "felipe", id: "", name: "Felipe Podkast", days: [0], when: "Sunday" },
+    { key: "mesa", id: "CL-T03", name: "Mesa Central", days: [0], when: "Sunday" },
+    { key: "estado", id: "CL-T01", name: "Estado Nacional", days: [0], when: "Sunday" },
+    { key: "animales", id: "CL-P02", name: "Animales Políticos", days: [1], when: "Monday" },
+    { key: "tolerancia", id: "CL-T02", name: "Tolerancia Cero", days: [1], when: "Monday" },
+    { key: "loqueimporta", id: "CL-P01", name: "Lo Que Importa", days: [3], when: "Wednesday" },
+    { key: "explico", id: "CL-P03", name: "Cómo te lo explico", days: [3], when: "Wednesday" },
+    { key: "columnistas", id: "CL-P04", name: "Los Columnistas de Mesa Central", days: [0, 1, 2, 3, 4, 5, 6], when: "Every day" },
+    { key: "other", id: "", name: "Something else", days: [], when: "Say what in your note" },
+  ];
+  let qShow = "", qVoice = false;
+  const DRAFT_KEY = "pw-quick-draft";
+  const loadDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) { return null; } };
+  const saveDraft = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ show: qShow, text: $("#q-text").value })); } catch (e) {} };
+  const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
   const VIEW_LABEL = { frame: "set the week's frame", more: "worth more weight", usual: "read as usual", less: "worth less weight", misread: "the run misread it" };
   // Weeks run Friday to Thursday; W10 started on Fri 13 Nov 2026.
   const W10_START = Date.UTC(2026, 10, 13), DAY = 86400000;
@@ -395,10 +470,11 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     $("#signals").hidden = view !== "signals"; $("#sources").hidden = view !== "sources";
     $("#intro-signals").hidden = view !== "signals"; $("#intro-sources").hidden = view !== "sources";
     $("#intro-reflections").hidden = view !== "reflections"; $("#refl-panel").hidden = view !== "reflections"; $("#reflections").hidden = view !== "reflections";
+    $("#quick").hidden = view !== "quick"; $("#codebook").hidden = view === "quick";
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === view)));
     const active = document.activeElement && document.activeElement.id;
     $("#todo").hidden = view !== "signals";
-    if (view === "signals") renderSignals(); else if (view === "sources") { renderSources(); tally(); } else { renderReflections(); tally(); }
+    if (view === "signals") renderSignals(); else if (view === "sources") { renderSources(); tally(); } else if (view === "quick") { renderQuick(); tally(); } else { renderReflections(); tally(); }
     if (active && document.getElementById(active)) document.getElementById(active).focus();
   }
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { view = b.dataset.view; render(); }));
@@ -457,7 +533,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     micTarget = target;
     dict.start().catch((e) => {
       micTarget = null; document.querySelectorAll(".mic.live").forEach((x) => x.classList.remove("live"));
-      if (e && e.code === "not_granted") { dict = null; document.querySelectorAll(".mic, .rec").forEach((x) => x.hidden = true); $("#r-voice-hint").hidden = false; }
+      if (e && e.code === "not_granted") { dict = null; document.querySelectorAll(".mic, .rec").forEach((x) => x.hidden = true); $("#r-voice-hint").hidden = false; $("#q-hint").hidden = false; }
     });
   });
   function initDictation() {
@@ -467,6 +543,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
       ta.value = (ta.value ? ta.value.replace(/\s*$/, " ") : "") + text.trim();
       const p = document.getElementById("partial-" + micTarget); if (p) p.textContent = "";
       if (micTarget === "r-text") { reflVoice = true; return; }
+      if (micTarget === "q-text") { qVoice = true; saveDraft(); return; }
       if (micTarget === "weeknote") saveWeekNote();
       else if (ta.matches("[data-srcnote]")) { const card = ta.closest("[data-src]"); if (card) saveSourceNote(card.dataset.src, ta.value); }
       else { const card = ta.closest(".signal"); if (card) saveDecision(card.dataset.id, { comment: ta.value }); }
@@ -476,10 +553,13 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
       const live = state === "listening" && micTarget === "r-text";
       $("#r-rec").textContent = live ? "■ Stop recording" : "● Record your impressions";
       $("#r-rec-state").textContent = live ? "Listening: speak your impressions" : (state === "finishing" ? "Writing down the last words…" : "");
+      const qlive = state === "listening" && micTarget === "q-text";
+      $("#q-rec").textContent = qlive ? "■ Stop" : (state === "finishing" && micTarget === "q-text" ? "Writing down the last words…" : "● Tap to speak");
       if (state !== "listening") { const p = micTarget && document.getElementById("partial-" + micTarget); if (p) p.textContent = ""; if (state === "idle") micTarget = null; }
     });
     document.querySelectorAll(".mic").forEach((x) => x.hidden = false);
     $("#r-rec").hidden = false; $("#r-voice-hint").hidden = true;
+    $("#q-rec").hidden = false; $("#q-hint").textContent = "Tap the button and speak; or type in the box. On a phone, the microphone on your keyboard also works.";
   }
 
   const typing = () => { const a = document.activeElement; return a && a.matches && a.matches("textarea"); };
@@ -575,18 +655,84 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     $("#r-save").disabled = false;
   });
 
+  // ----- Quick note (phone first) -----
+  function showOrder() {
+    const today = new Date().getDay();
+    const since = (sh) => sh.days.length ? Math.min(...sh.days.map((d) => (today - d + 7) % 7)) + (sh.days.length === 7 ? 0.5 : 0) : 99;
+    return SHOWS.slice().sort((a, b) => since(a) - since(b));
+  }
+  function whenLabel(sh) {
+    if (!sh.days.length || sh.days.length === 7) return sh.when;
+    const today = new Date().getDay(), ago = Math.min(...sh.days.map((d) => (today - d + 7) % 7));
+    return ago === 0 ? "Today" : ago === 1 ? "Yesterday" : sh.when;
+  }
+  function renderQuick() {
+    const order = showOrder();
+    $("#q-shows").innerHTML = order.map((sh) => {
+      const w = whenLabel(sh), now = w === "Today" || w === "Yesterday";
+      return `<button type="button" class="q-show" data-show="${esc(sh.key)}" aria-pressed="${qShow === sh.key}">${esc(sh.name)}<small class="${now ? "now" : ""}">${esc(w)}</small></button>`;
+    }).join("");
+    const tps = []; signals.forEach((s) => { if (s.topic && !tps.some((t) => t[0] === s.topic)) tps.push([s.topic, s.topicName || s.topic]); });
+    const tcur = $("#q-topic").value;
+    $("#q-topic").innerHTML = `<option value="">Not about one topic</option>` + tps.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("") + `<option value="new">A new topic</option>`;
+    if (tcur) $("#q-topic").value = tcur;
+    const now = weekOf(new Date()), prev = weekOf(new Date(Date.now() - 7 * DAY)), wcur = $("#q-week").value;
+    $("#q-week").innerHTML = `<option value="${now.id}">This week, ${now.id} (${now.label})</option><option value="${prev.id}">Last week, ${prev.id} (${prev.label})</option>`;
+    if (wcur) $("#q-week").value = wcur;
+    $("#q-file-row").hidden = !assets;
+    const recent = reflections.filter((r) => !r.removed && (r.week === now.id || r.week === prev.id)).sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 6);
+    $("#q-recent").innerHTML = recent.length ? `<h3>Your notes this week and last</h3>` + recent.map((r) =>
+      `<div class="q-item"><div class="meta">${esc(r.sourceName || "Other")} · ${r.at ? esc(new Date(r.at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })) : ""} · ${esc(r.week)}${r.via === "voice" ? " · voice" : ""}</div><p>${esc(r.text)}</p><div class="meta">${r.used ? "Used by the run: " + esc(r.used) : "Not yet read by a run"}</div></div>`).join("") : "";
+  }
+  $("#q-shows").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-show]"); if (!b) return;
+    qShow = b.dataset.show; saveDraft();
+    document.querySelectorAll(".q-show").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.show === qShow)));
+  });
+  $("#q-text").addEventListener("input", saveDraft);
+  $("#q-save").addEventListener("click", async () => {
+    const text = $("#q-text").value.trim(), file = $("#q-file").files && $("#q-file").files[0];
+    const st = $("#q-status");
+    if (!text && !file) { st.textContent = "Say or type your note first."; return; }
+    if (!db) { st.textContent = "Not connected to the review store. Open this page on claude.ai, signed in; your note is kept on this device until then."; return; }
+    $("#q-save").disabled = true; st.textContent = file ? "Uploading the file…" : "Saving…";
+    try {
+      const attachments = [];
+      if (file && assets) {
+        if (file.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB");
+        const up = await assets.upload(file);
+        attachments.push({ id: up.id, name: file.name, contentType: up.contentType || file.type, sizeBytes: up.sizeBytes || file.size });
+      }
+      const sh = SHOWS.find((x) => x.key === qShow);
+      const tId = $("#q-topic").value, tSig = signals.find((s) => s.topic === tId);
+      const wk = $("#q-week").value || weekOf(new Date()).id, at = new Date().toISOString();
+      const id = wk + "-" + Date.now().toString(36);
+      const link = $("#q-link").value.trim();
+      await db.doc("reflections/" + id).set({ week: wk, source: sh ? sh.id : "", sourceName: sh && sh.key !== "other" ? sh.name : "Other", topic: tId, topicName: tId === "new" ? "A new topic" : (tSig ? tSig.topicName : ""), link: /^https:\/\//.test(link) ? link : "", text, attachments, sourceView: $("#q-view").value, via: qVoice ? "voice" : "typed", from: "quick", by: meId, at, used: "" });
+      $("#q-text").value = ""; $("#q-link").value = ""; $("#q-file").value = ""; $("#q-view").value = ""; qVoice = false; clearDraft();
+      st.textContent = "Saved for " + wk + (sh && sh.key !== "other" ? " · " + sh.name : "") + ". The next run will read it.";
+    } catch (e) { st.textContent = "Could not save: " + (e && e.message ? e.message : "try again") + ". Your note is still in the box."; }
+    $("#q-save").disabled = false;
+  });
+  (function restoreDraft() {
+    const d = loadDraft(); if (!d) return;
+    if (d.show) qShow = d.show;
+    if (d.text) $("#q-text").value = d.text;
+  })();
+  if (window.matchMedia && window.matchMedia("(max-width: 560px)").matches) { view = "quick"; render(); }
+
   async function boot() {
-    if (!window.claude || !window.claude.use) { status("Open this page on claude.ai, signed in, to review signals."); return; }
+    if (!window.claude || !window.claude.use) { status("Open this page on claude.ai, signed in, to review signals."); $("#q-status").textContent = "Open this page on claude.ai, signed in, to save notes."; return; }
     const timer = setTimeout(() => status("The review store is taking a while to answer. Reload the page if nothing appears."), 10000);
     claude.use("dictation").then((d) => { if (d) { dict = d; initDictation(); } }).catch(() => {});
     user = await claude.use("user");
     if (user) { try { const me = await user.me(); meId = me && me.id || ""; } catch (e) {} }
     db = await claude.use("db");
-    if (!db) { clearTimeout(timer); status("Sign in to claude.ai to load and save reviews."); return; }
-    claude.use("assets").then((a) => { assets = a || null; if (view === "reflections") fillReflForm(); }).catch(() => {});
+    if (!db) { clearTimeout(timer); status("Sign in to claude.ai to load and save reviews."); $("#q-status").textContent = "Sign in to claude.ai to save notes."; return; }
+    claude.use("assets").then((a) => { assets = a || null; if (view === "reflections") fillReflForm(); if (view === "quick") $("#q-file-row").hidden = !assets; }).catch(() => {});
     db.collection("reflections").onSnapshot((snap) => {
       reflections = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
-      if (view === "reflections" && !typing()) render();
+      if ((view === "reflections" || view === "quick") && !typing()) render();
     }, () => {});
     db.collection("weeks").onSnapshot((snap) => {
       clearTimeout(timer);
