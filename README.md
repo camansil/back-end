@@ -17,6 +17,7 @@ index.html                 the back-end site (no build step)
 assets/backend.js, style.css
 data/cl.js                 Chile data, written by policy-windows/scripts/build_data.py
 data/co.js                 Colombia stub, written by scripts/build_stub.py
+data/br.js                 Brazil stub, written by scripts/build_stub.py
 sources/<iso>.csv          one source log per country (cl.csv, co.csv); _template.csv to start one
 leads/<ISO>/<year>-W<nn>.md   reviewer leads for a week, read first by the run
 review/signal-review.html  source of the Signal Review page (published on claude.ai)
