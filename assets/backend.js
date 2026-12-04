@@ -80,7 +80,7 @@
     const cov = D.coverage || {};
     const chip = (k, l, n, on) => `<button type="button" class="fchip ${on ? "is-on" : ""}" data-k="${esc(k)}">${esc(l)} <span class="count">${n}</span></button>`;
     $("#source-type-filter").innerHTML = chip("", "All types", LOG.length, !srcType) + types.map((t) => chip(t, t, LOG.filter((e) => e.source_type === t).length, srcType === t)).join("");
-    $("#source-day-filter").innerHTML = [["", "Both runs"], ["Thursday", "Thursday run"], ["Sunday", "Sunday run"]].map(([k, l]) => chip(k, l, k ? LOG.filter((e) => e.run_day === k).length : LOG.length, srcDay === k)).join("");
+    $("#source-day-filter").innerHTML = [["", "Both runs"], ["Thursday", "Thursday run"], ["Friday", "Friday run"]].map(([k, l]) => chip(k, l, k ? LOG.filter((e) => e.run_day === k).length : LOG.length, srcDay === k)).join("");
     $$("#source-type-filter .fchip").forEach((b) => b.addEventListener("click", () => { srcType = b.dataset.k; renderSources(); }));
     $$("#source-day-filter .fchip").forEach((b) => b.addEventListener("click", () => { srcDay = b.dataset.k; renderSources(); }));
     const rows = LOG.filter((e) => (!srcType || e.source_type === srcType) && (!srcDay || e.run_day === srcDay));
@@ -102,7 +102,7 @@
     LOG.forEach((e) => { const m = /^([A-Z]+-[A-Z])(\d+)$/.exec(e.id); if (m) { prefix[e.source_type] = prefix[e.source_type] || m[1]; maxN[m[1]] = Math.max(maxN[m[1]] || 0, +m[2]); } });
     const f = (id, label, ph) => `<label>${label}<input id="as-${id}" type="text" placeholder="${esc(ph || "")}"></label>`;
     $("#add-source").innerHTML = `<h2>Add a source</h2>
-      <p class="panel-sub">All three ways end in the same file, <code>${esc(file)}</code> in the back-end repository, which the weekly runs read on Thursday and Sunday:</p>
+      <p class="panel-sub">All three ways end in the same file, <code>${esc(file)}</code> in the back-end repository, which the weekly runs read on Thursday and Friday:</p>
       <ol class="ways"><li>Fill in this form, copy the row and paste it at the end of the log on GitHub (<a href="${edit}" target="_blank" rel="noopener">open the log for editing</a>), then commit.</li><li>Edit the log on GitHub directly.</li><li>Tell Claude in chat, or leave a note under any source on the Signal Review page.</li></ol>
       <div class="add-grid">
         ${f("name", "Name", "e.g. CIPER")}
@@ -115,7 +115,7 @@
         ${f("match", "Names it appears under (separate with |)", "CIPER|Ciper Chile")}
         ${f("by", "Added by", "Your name")}
         ${f("notes", "Notes")}
-        <label>Run<select id="as-day"><option>Sunday</option><option>Thursday</option></select></label>
+        <label>Run<select id="as-day"><option>Friday</option><option>Thursday</option></select></label>
       </div>
       <div class="add-actions"><button type="button" class="btn" id="as-make">Make the row</button><a class="btn" href="${edit}" target="_blank" rel="noopener">Open the log on GitHub</a></div>
       <textarea class="review-out" id="as-out" readonly hidden aria-label="New row for the source log"></textarea>`;

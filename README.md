@@ -7,7 +7,7 @@ Countries: **Chile** (weekly runs since September 2026) and **Colombia** (pilot 
 ## Views
 
 - **Review signals:** the latest week's status, the stream levels with each decision, the questions from the second check, and a to-do list of audio, video or paywalled items a person needs to obtain for the next run. Decisions themselves are made on the Signal Review page on claude.ai (Chile: https://claude.ai/artifact/RWMPPYMYwcmQ9hfegbZtPh).
-- **Source log:** every source the runs read, which run reads it (Thursday or Sunday), how it is read and how many items it produced, with a form to add a source.
+- **Source log:** every source the runs read, which run reads it (Thursday or Friday), how it is read and how many items it produced, with a form to add a source.
 - **This run:** the week's frame, steps, limitations, validation, completeness check and discovery net.
 
 ## Structure
@@ -21,7 +21,7 @@ data/br.js                 Brazil stub, written by scripts/build_stub.py
 sources/<iso>.csv          one source log per country (cl.csv, co.csv); _template.csv to start one
 leads/<ISO>/<year>-W<nn>.md   reviewer leads for a week, read first by the run
 review/signal-review.html  source of the Signal Review page (published on claude.ai)
-docs/WEEKLY_RUN.md         how to do the Thursday and Sunday runs
+docs/WEEKLY_RUN.md         how to do the Thursday and Friday runs and the Saturday release
 scripts/review_seed.py     writes a week's signals as documents for the Signal Review page
 scripts/build_stub.py      data file for a country with no run yet
 ```

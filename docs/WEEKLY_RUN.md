@@ -1,6 +1,6 @@
 # Weekly run (Protocol v0.4)
 
-A weekly run covers one week, **Sunday to Saturday** from W13 (W13 = 6–12 Dec 2026, W14 = 13–19 Dec, and so on), so each week opens with the Sunday political programmes (Estado Nacional, Mesa Central) and the Sunday papers, the day most news is released (reviewer, 2 Dec). Up to W11 weeks ran Friday to Thursday (W10 = 13–19 Nov, W11 = 20–26 Nov); **W12 is the transition week, Fri 27 Nov to Sat 5 Dec** (nine days). A reviewer's note or reflection about something aired on a Sunday belongs to the week that Sunday opens. Each run produces one file, `data/weekly/CL/<year>-W<nn>.json` in the public repository, and updated public and back-end sites. Use the latest complete weekly file as the model for structure and tone.
+A weekly run covers one week of data, **Sunday to Saturday** from W13 (W13 = 6–12 Dec 2026, W14 = 13–19 Dec, and so on), so each week opens with the Sunday political programmes (Estado Nacional, Mesa Central) and the Sunday papers, the day most news is released (reviewer, 2 Dec). The runs stay on **Thursday and Friday**, the reviewer reviews on **Friday**, and the week is **released on Saturday** (reviewer, 4 Dec). What appears after the Friday run (Friday afternoon and Saturday) is read by the next Thursday run and coded in the new week, with its own date, because the previous week has been released. Up to W11 weeks ran Friday to Thursday (W10 = 13–19 Nov, W11 = 20–26 Nov); **W12 is the transition week, Fri 27 Nov to Sat 5 Dec**. A reviewer's note or reflection about something aired on a Sunday belongs to the week that Sunday opens. Each run produces one file, `data/weekly/CL/<year>-W<nn>.json` in the public repository, and updated public and back-end sites. Use the latest complete weekly file as the model for structure and tone.
 
 ## Two repositories
 
@@ -13,13 +13,14 @@ camansil/back-end         reviewers' back end: sources/<iso>.csv, leads/<ISO>/, 
 
 Source logs, reviewer leads, the Signal Review page and this runbook are in the back end; the weekly files and the public site are in policy-windows. Commit and push each repository separately.
 
-## Two runs a week: Thursday and Sunday
+## Two runs a week, a Friday review and a Saturday release
 
 Sources that need transcription (radio, TV, talk shows, podcasts, matinales) take most of a run's time, so they are split over two runs. The `run_day` column of the source log says which run reads each source.
 
-- **Thursday run (part 1).** Covers Sunday to Wednesday of the current week. Read only the sources with `run_day = Thursday`: transcribe or read the full videos and audio aired so far this week (the week-frame programmes of Sunday and Monday are all on Thursday), code their items, and write the week's file with `"partial": true`, `"coveredTo": "<Thursday's date>"`, the `frame` list and the `coverage` and `requests` for those sources. Do not propose levels yet. Build, check and push both repositories.
-- **Sunday run (part 2).** Runs early on Sunday, after the week ended on Saturday. Read the reviewer's decisions on the previous week (step 0), then every source with `run_day = Sunday` (the remaining transcriptions and all text sources, Thursday to Saturday included) and any Thursday source aired after Wednesday, complete the week from the partial file (keep its items and ids), run the completeness check, write the concept checks and levels, the audit, the report, and load the week into the Signal Review page. The reviewer reviews it from Sunday, before the Tuesday board.
-- If the Thursday file is missing, the Sunday run reads every source.
+- **Thursday run (part 1).** Covers what aired from the week's start (Sunday) to Wednesday, plus anything from the previous week's Friday afternoon and Saturday that the previous Friday run could not see (coded in this week). Read only the sources with `run_day = Thursday`: transcribe or read the full videos and audio (the Sunday and Monday week-frame programmes are all on Thursday), code their items, and write the week's file with `"partial": true`, `"coveredTo": "<Thursday's date>"`, the `frame` list and the `coverage` and `requests` for those sources. Do not propose levels yet. Build, check and push both repositories.
+- **Friday run (part 2).** Read the reviewer's decisions on the previous week that came after its release (step 0), then every source with `run_day = Friday` (the remaining transcriptions and all text sources, Thursday and Friday included), complete the week from the partial file (keep its items and ids), run the completeness check, write the concept checks and levels, the audit, the report, and load the week into the Signal Review page. The reviewer reviews on Friday evening.
+- **Saturday release.** Apply the reviewer's Friday decisions to the week (step 0, the same way), set `reviewStatus` to `reviewed` when every signal has a decision, otherwise `partly reviewed` with a `reviewNote` naming the topics a person reviewed (or saying the week is published as proposed when no decision was made), rebuild, push both repositories and update the week's status on the review page. No new sources are read and no new items are coded on Saturday.
+- If the Thursday file is missing, the Friday run reads every source.
 
 ## 0. Read last week's review
 
@@ -47,7 +48,7 @@ Use the full video where you can (YouTube pages, captions or transcripts; the re
 
 Every source in the log that is not behind a paywall must be opened and read, not only searched. Record in `coverage` what was read (headlines scanned, episodes watched or read) and, for any source not read, why. For paywalled sources read the headlines and any digest; list the items you need in `requests` so the reviewer can paste or forward them. A source left unread two weeks in a row is flagged in the summary.
 
-**Source-access ledger.** Sources the run cannot reach are tracked in the back end's `sources/access-cl.csv`, which the methods team reviews every Tuesday on the project board (Area D1, "Source access"). Each Sunday run updates it: add a row for any source newly unread for an access reason (paywall, email-only newsletter, site refusing automated reading, video or audio with no transcript, manual download), with `barrier`, `what_is_missed`, the standard `options` for that barrier and `status` `open`; for rows already there, update `weeks_unread` and `last_seen`; when a source was read normally this week, set `status` to `solved` with a note in `decision`. Never change a row's `decision` or `decided_on` that the methods team wrote; follow it (for example, read the mobile URL, or read a forwarded newsletter from the shared folder).
+**Source-access ledger.** Sources the run cannot reach are tracked in the back end's `sources/access-cl.csv`, which the methods team reviews every Tuesday on the project board (Area D1, "Source access"). Each Friday run updates it: add a row for any source newly unread for an access reason (paywall, email-only newsletter, site refusing automated reading, video or audio with no transcript, manual download), with `barrier`, `what_is_missed`, the standard `options` for that barrier and `status` `open`; for rows already there, update `weeks_unread` and `last_seen`; when a source was read normally this week, set `status` to `solved` with a note in `decision`. Never change a row's `decision` or `decided_on` that the methods team wrote; follow it (for example, read the mobile URL, or read a forwarded newsletter from the shared folder).
 
 ## 1. Collect
 
@@ -145,7 +146,7 @@ Open policy-windows `index.html` in a browser (or a headless browser) and check 
 
 Set `reviewStatus` to `proposed`. Reviews are applied at the start of the next run (step 0). The back end's Review signals tab summarises the week and lists the `requests` as a to-do for a person.
 
-A run done before the week has ended (the Thursday run, or any early run) sets `partial: true` and `coveredTo`; the Sunday run completes that week and replaces the file.
+A run done before the week has ended (the Thursday run, or any early run) sets `partial: true` and `coveredTo`; the Friday run completes that week and replaces the file; the Saturday release applies the review.
 
 ## Who edits what
 
