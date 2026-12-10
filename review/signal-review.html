@@ -83,6 +83,9 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 .mic { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .mic svg { width: 18px; height: 18px; fill: none; stroke: var(--fg); stroke-width: 2; stroke-linecap: round; }
 .mic.live { background: var(--bad); border-color: var(--bad); } .mic.live svg { stroke: var(--surface); }
+.fetch-card .rank { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fg); color: var(--surface); font-weight: 700; font-size: 13px; margin-right: 6px; }
+.fetch-card.done { opacity: .65; }
+.fetch-card textarea { min-height: 120px; }
 .btn.rec { font-weight: 600; padding: 10px 16px; border-radius: 22px; }
 .btn.rec.live { background: var(--bad); border-color: var(--bad); color: var(--surface); }
 .voice-hint { margin: 0; font-size: 13px; color: var(--muted); }
@@ -170,7 +173,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 <header class="top"><div class="wrap">
   <div><h1>Signal Review · Chile</h1><div class="sub" id="weeklabel">Policy Window Monitor, Protocol v0.4</div></div>
   <div class="row"><label for="week" class="sub">Week</label><select id="week"></select>
-    <div class="tabs" role="tablist"><button type="button" class="tab" role="tab" id="tab-signals" aria-selected="true" data-view="signals">Signals</button><button type="button" class="tab" role="tab" id="tab-sources" aria-selected="false" data-view="sources">Sources read</button><button type="button" class="tab" role="tab" id="tab-reflections" aria-selected="false" data-view="reflections">Your reflections</button><button type="button" class="tab" role="tab" id="tab-quick" aria-selected="false" data-view="quick">Quick note</button></div></div>
+    <div class="tabs" role="tablist"><button type="button" class="tab" role="tab" id="tab-signals" aria-selected="true" data-view="signals">Signals</button><button type="button" class="tab" role="tab" id="tab-sources" aria-selected="false" data-view="sources">Sources read</button><button type="button" class="tab" role="tab" id="tab-reflections" aria-selected="false" data-view="reflections">Your reflections</button><button type="button" class="tab" role="tab" id="tab-quick" aria-selected="false" data-view="quick">Quick note</button><button type="button" class="tab" role="tab" id="tab-fetch" aria-selected="false" data-view="fetch">To fetch<span id="fetch-count"></span></button></div></div>
   <div class="tally" id="tally" aria-live="polite"></div>
 </div></header>
 
@@ -264,6 +267,12 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   <div id="signals" style="display:grid;gap:16px"></div>
   <div id="sources" style="display:grid;gap:12px" hidden></div>
 
+  <section class="intro" id="intro-fetch" hidden>
+    <p><b>Items the run could not read, most important first.</b> Each Thursday and Friday the run lists at most ten, ranked by the window they could move; the rest are recorded as the week's gaps. Paste the text, a transcript or your notes, or attach a file, then Save. What you paste by Friday at noon is coded in the Friday run; later, in the next Thursday run.</p>
+    <p class="sub"><b>Transcripts.</b> On YouTube (on a computer): open the video, click <i>…more</i> under the title, then <i>Show transcript</i>, and copy the part the card asks for. Spotify shows transcripts in its app for many podcasts but does not let you copy them: paste your notes instead. Paste only the segment the card names when you can: a whole hour is about 10,000 words.</p>
+  </section>
+  <div id="fetch" style="display:grid;gap:12px" hidden></div>
+
   <details class="panel codebook" id="codebook">
     <summary><b>Codebook:</b> what each concept, strength and level means</summary>
     <div id="codebook-body"></div>
@@ -312,6 +321,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 
   let db = null, user = null, dict = null, meId = "";
   let weeks = [], week = "", signals = [], decisions = {}, weekNote = null, sources = [], sourceNotes = {}, view = "signals";
+  let toFetch = [], fetched = {};
   let reflections = [], assets = null, reflSource = "", reflVoice = false;
   // Quick note: the shows Cristian listens to every week, by the day they air (0 = Sunday).
   const SHOWS = [
@@ -466,6 +476,54 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     }).join("")).join("");
   }
 
+  function fetchCount() {
+    const open = toFetch.filter((t) => !(fetched[t.id] && (fetched[t.id].status === "pasted" || fetched[t.id].status === "cant"))).length;
+    $("#fetch-count").textContent = toFetch.length ? ` (${open})` : "";
+  }
+  function renderFetch() {
+    const host = $("#fetch");
+    if (!toFetch.length) { host.innerHTML = `<p class="empty">Nothing to fetch for this week yet. The Thursday run lists the items it could not read.</p>`; return; }
+    host.innerHTML = toFetch.map((t) => {
+      const f = fetched[t.id] || {}, k = dom(t.id), done = f.status === "pasted" || f.status === "cant";
+      const link = t.url && /^https:\/\//.test(t.url) ? ` <a href="${esc(t.url)}" target="_blank" rel="noopener">open</a>` : "";
+      const files = (f.attachments || []).map((a) => `<a href="${esc("/_blob/" + a.id)}" target="_blank" rel="noopener">${esc(a.name || "file")}</a>`).join(" · ");
+      return `<article class="panel fetch-card${done ? " done" : ""}" data-fetch="${esc(t.id)}">
+        <div class="src-head"><h3><span class="rank">${esc(t.rank)}</span>${esc(t.sourceName || t.source || "")}</h3><span class="row"><span class="pill">${esc(t.run || "")} run</span>${t.topicName ? `<span class="pill">${esc(t.topicName)}</span>` : ""}</span></div>
+        <div>${esc(t.item || "")}${link}</div>
+        ${t.why ? `<div class="def"><b>Why it matters:</b> ${esc(t.why)}</div>` : ""}
+        ${t.need ? `<div class="sub"><b>What to get:</b> ${esc(t.need)}</div>` : ""}
+        <div class="comment-box"><label for="f-${k}">Paste the text, transcript or your notes</label><div class="comment-row">
+          <textarea id="f-${k}" data-fetchtext>${esc(f.text || "")}</textarea>
+          <button type="button" class="mic" data-mic="f-${k}" aria-label="Dictate notes" ${dict ? "" : "hidden"}>${MIC}</button>
+        </div><div class="partial" id="partial-f-${k}"></div></div>
+        ${assets ? `<label class="sub">Attach a file (PDF, saved web page, text)<input type="file" data-fetchfile accept=".pdf,.html,.htm,.txt,.md,application/pdf,text/html,text/plain"></label>` : ""}
+        ${files ? `<div class="sub">Attached: ${files}</div>` : ""}
+        <div class="row"><button type="button" class="btn primary" data-fetchsave>Save</button><button type="button" class="btn" data-fetchcant>Can't get it</button>
+          <span class="saved">${f.status === "cant" ? "Marked: can't get it" : f.at ? "Saved " + new Date(f.at).toLocaleString() + (f.used ? " · used: " + esc(f.used) : "") : ""}</span></div>
+      </article>`;
+    }).join("");
+  }
+  $("#fetch").addEventListener("click", async (ev) => {
+    const card = ev.target.closest("[data-fetch]"); if (!card || !db) return;
+    const id = card.dataset.fetch, t = toFetch.find((x) => x.id === id); if (!t) return;
+    const save = ev.target.closest("[data-fetchsave]"), cant = ev.target.closest("[data-fetchcant]");
+    if (!save && !cant) return;
+    const cur = fetched[id] || {}, text = card.querySelector("[data-fetchtext]").value.trim();
+    const fileInput = card.querySelector("[data-fetchfile]"), file = fileInput && fileInput.files && fileInput.files[0];
+    const attachments = (cur.attachments || []).slice();
+    const btn = save || cant; btn.disabled = true;
+    try {
+      if (save && file && assets) {
+        if (file.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB");
+        const up = await assets.upload(file);
+        attachments.push({ id: up.id, name: file.name, contentType: up.contentType || file.type, sizeBytes: up.sizeBytes || file.size });
+      }
+      if (save && !text && !attachments.length) { status("Paste something or attach a file first."); btn.disabled = false; return; }
+      const doc = { week: t.week, item: id, source: t.source || "", text: save ? text : cur.text || "", attachments, status: save ? "pasted" : "cant", by: meId, at: new Date().toISOString(), used: cur.used || "" };
+      fetched[id] = doc; await db.doc("fetched/" + id).set(doc); render();
+    } catch (e) { status("Could not save: " + (e && e.message ? e.message : "try again") + "."); btn.disabled = false; }
+  });
+
   function render() {
     const w = weeks.find((x) => x.id === week);
     $("#weeklabel").textContent = w ? `${w.id} · ${w.label}${w.partial ? " (partial)" : ""} · ${w.reviewStatus === "reviewed" ? "reviewed" : w.reviewStatus === "partly reviewed" ? "partly reviewed, published" : "awaiting review"}` : "Policy Window Monitor, Protocol v0.4";
@@ -473,11 +531,13 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     $("#signals").hidden = view !== "signals"; $("#sources").hidden = view !== "sources";
     $("#intro-signals").hidden = view !== "signals"; $("#intro-sources").hidden = view !== "sources";
     $("#intro-reflections").hidden = view !== "reflections"; $("#refl-panel").hidden = view !== "reflections"; $("#reflections").hidden = view !== "reflections";
+    $("#fetch").hidden = view !== "fetch"; $("#intro-fetch").hidden = view !== "fetch";
     $("#quick").hidden = view !== "quick"; $("#codebook").hidden = view === "quick";
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === view)));
     const active = document.activeElement && document.activeElement.id;
     $("#todo").hidden = view !== "signals";
-    if (view === "signals") renderSignals(); else if (view === "sources") { renderSources(); tally(); } else if (view === "quick") { renderQuick(); tally(); } else { renderReflections(); tally(); }
+    fetchCount();
+    if (view === "signals") renderSignals(); else if (view === "sources") { renderSources(); tally(); } else if (view === "quick") { renderQuick(); tally(); } else if (view === "fetch") { renderFetch(); tally(); } else { renderReflections(); tally(); }
     if (active && document.getElementById(active)) document.getElementById(active).focus();
   }
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { view = b.dataset.view; render(); }));
@@ -568,7 +628,13 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
   const typing = () => { const a = document.activeElement; return a && a.matches && a.matches("textarea"); };
   function loadWeek(id) {
     unsubs.forEach((u) => { try { u(); } catch (e) {} }); unsubs = [];
-    week = id; signals = []; decisions = {}; sources = []; sourceNotes = {}; render();
+    week = id; signals = []; decisions = {}; sources = []; sourceNotes = {}; toFetch = []; fetched = {}; render();
+    unsubs.push(db.collection("toFetch").where("week", "==", id).onSnapshot((snap) => {
+      toFetch = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.rank || 99) - (b.rank || 99)); if (!typing()) render(); else fetchCount();
+    }, () => {}));
+    unsubs.push(db.collection("fetched").where("week", "==", id).onSnapshot((snap) => {
+      fetched = {}; snap.docs.forEach((d) => { fetched[d.id] = d.data(); }); if (!typing()) render(); else fetchCount();
+    }, () => {}));
     unsubs.push(db.collection("signals").where("week", "==", id).onSnapshot((snap) => {
       signals = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.order || 0) - (b.order || 0)); if (!typing()) render();
     }, () => status("Could not load this week's signals.")));
