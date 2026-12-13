@@ -167,6 +167,30 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
 .q-item p { margin: 0; white-space: pre-wrap; font-size: 14px; }
 @media (max-width: 560px) { .tabs { flex-wrap: wrap; } .tab { padding: 6px 12px; } header.top .wrap { gap: 6px 10px; padding-block: 10px; } main { padding-block: 14px 48px; } }
 @media (max-width: 360px) { .q-shows { grid-template-columns: 1fr; } }
+.tdesc { margin: -4px 0 0; color: var(--fg-2); font-size: 14px; max-width: 80ch; }
+.stale { margin: 0; font-size: 13.5px; color: var(--warn); }
+.askbox { font-size: 14px; background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 6px; padding: 8px 12px; }
+.askbox ul { margin: 4px 0 0; padding-left: 18px; }
+h2.bucket { font-family: var(--font-display); font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 0; display: inline; }
+.samebucket { display: grid; gap: 12px; margin-top: 18px; }
+.samebucket > summary { cursor: pointer; display: grid; gap: 2px; list-style: none; }
+.samebucket > summary::before { content: "▸ "; color: var(--muted); }
+.samebucket[open] > summary::before { content: "▾ "; }
+.samebar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .topic > h2 { font-size: 18px; }
+  .streambox > header, .streambox .inner { padding-inline: 10px; }
+  .tree { padding-left: 8px; margin-left: 0; border-left-width: 1px; }
+  .signal.k-concept, .signal { padding: 10px; }
+  .sig-head { flex-wrap: wrap; gap: 4px 8px; }
+  .decide .row { flex-wrap: wrap; gap: 6px; }
+  .decide .row .btn { flex: 1 1 28%; min-height: 44px; font-size: 15px; }
+  .decide .row select { flex: 1 1 100%; min-height: 40px; font-size: 16px; }
+  .decide textarea { font-size: 16px; }
+  .rationale { font-size: 14.5px; }
+  .samebar .btn { width: 100%; min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -292,7 +316,7 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     "Focusing event": ["Problem", "A sudden, visible event (a crisis, disaster, scandal, strike, or a vote that fails) that draws attention to a problem at once."],
     "Indicator change": ["Problem", "A movement in a regular measure (inflation, unemployment, crime, growth, waiting lists) that shows a problem getting worse or better."],
     "Feedback": ["Problem", "Evidence on how an existing programme or decision works: evaluations, audits, implementation failures, complaints."],
-    "Salience": ["Problem", "How much the public attends to the issue: its rank among the 'most important problems' in polls, or sustained heavy coverage."],
+    "Salience": ["Problem", "How much the public attends to this issue: its rank among the 'most important problems' in polls, or sustained heavy coverage. It sits in the problem stream because it says whether this condition is seen as a problem that needs action; the general climate of opinion (for or against acting, economic pessimism) is national mood, in the politics stream."],
     "Frame consensus": ["Problem", "Actors on different sides describe the issue the same way and agree it is a problem."],
     "Government approval": ["Politics", "Approval of the President or government in polls. Low approval narrows room for unpopular moves; high approval widens it."],
     "National mood": ["Politics", "Broad public sentiment that pushes for or against action, such as support for a demand or economic pessimism."],
@@ -420,9 +444,10 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
       <ul>
         <li><b>${pc.length}</b> of ${cs.length} concept checks and <b>${ps.length}</b> of ${ss.length} stream levels are still to decide${topics.length ? `, in: ${topics.map(esc).join(", ")}` : ""}.</li>
         ${otherWeeks.length ? `<li>Other weeks still open: ${otherWeeks.map((w) => esc(w.id)).join(", ")} (choose them in the Week menu).</li>` : ""}
-        <li>Check the <a href="#" data-goto="sources">Sources read</a> tab for anything missing from the programmes you follow.</li>
+        <li>Sources that could not be read go to your Tuesday review (source access), not to this Friday check. The <a href="#" data-goto="fetch">To fetch</a> tab lists the few items worth pasting this week.</li>
         <li>Anything that is not about one signal goes in <b>Notes for this week</b> below, and what you noticed while listening or reading goes in <a href="#" data-goto="reflections">Your reflections</a>.</li>
-        ${w && (w.audit || []).length ? `<li>The second-model check left these calls for you: <ul>${w.audit.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></li>` : ""}
+        ${(() => { const ts = [...new Set(signals.map((s) => s.topic))]; const gen = ((w && w.audit) || []).filter((x) => !ts.some((t) => new RegExp("\\b" + t + "\\b").test(x))); const n = ((w && w.audit) || []).length - gen.length;
+          return (n ? `<li>The second-model check's questions about a topic now sit under that topic (${n} this week).</li>` : "") + (gen.length ? `<li>Its general questions: <ul>${gen.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></li>` : ""); })()}
         <li>The status document with open decisions: <a href="https://claude.ai/artifact/E8wY11rpETyEhwfPvA1d1M" target="_blank" rel="noopener">Where things stand</a>. The expert catalogue: <a href="https://claude.ai/artifact/PDLg8PPUNRX9fEYfiBWEyv" target="_blank" rel="noopener">protocol</a>.</li>
       </ul>
       <label class="toggle"><input type="checkbox" id="only-pending" ${onlyPending ? "checked" : ""}> Show only what is still to decide</label>`;
@@ -435,7 +460,12 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
     if (!signals.length) { host.innerHTML = week ? `<p class="empty">No signals for this week yet.</p>` : ""; tally(); return; }
     const w = weeks.find((x) => x.id === week);
     const topics = []; signals.forEach((s) => { if (!topics.includes(s.topic)) topics.push(s.topic); });
-    host.innerHTML = (w && w.note ? `<p class="sub" style="margin:0">${esc(w.note)}</p>` : "") + topics.map((t) => {
+    const changedC = (s) => /\bNew:/.test(s.rationale || "") || [...(s.rationale || "").matchAll(/Changed (\d) to (\d)/g)].some((m) => m[1] !== m[2]);
+    const isChanged = (t) => signals.some((s) => s.topic === t && ((s.kind || "stream") === "stream" ? (s.proposed != null && s.prev !== s.proposed) : changedC(s)));
+    const audit = (w && w.audit) || [];
+    const auditFor = (t) => audit.filter((x) => new RegExp("\\b" + t + "\\b").test(x));
+    const changed = topics.filter(isChanged), same = topics.filter((t) => !isChanged(t));
+    const one = (t) => {
       const ts = signals.filter((s) => s.topic === t);
       const boxes = ["Problem", "Politics"].map((st) => {
         let checks = ts.filter((s) => s.kind === "concept" && s.stream === st), streams = ts.filter((s) => (s.kind || "stream") === "stream" && s.stream === st);
@@ -445,12 +475,31 @@ textarea { flex: 1; min-width: 0; min-height: 60px; resize: vertical; background
         const lvtxt = sm && sm.proposed != null ? `${sm.prev == null ? "new" : lv(sm.prev) + " →"} ${lv(sm.proposed)} ${esc(LEVEL[sm.proposed])}` : "no level proposed";
         return `<section class="streambox s-${st.toLowerCase()}"><header><h3><span class="stream">${st} stream</span></h3><span class="lvchange">Proposed: ${lvtxt}</span></header>
           <div class="inner">
-            ${checks.length ? `<div class="level-label">1 · How it is framed: ${checks.length} concept${checks.length === 1 ? "" : "s"}</div><div class="tree">${checks.map(conceptCard).join("")}</div>` : ""}
+            ${checks.length ? `<div class="level-label">1 · How this ${st.toLowerCase()} stream is framed: ${checks.length} concept${checks.length === 1 ? "" : "s"}</div><div class="tree">${checks.map(conceptCard).join("")}</div>` : ""}
             ${streams.length ? `<div class="level-label">${checks.length ? "2 · " : ""}Overall: is this enough to drive the ${st.toLowerCase()} stream?</div>${streams.map((s) => streamCard(s, ts.some((x) => x.kind === "concept" && x.stream === st))).join("")}` : ""}
           </div></section>`;
       }).join("");
-      return boxes ? `<section class="topic"><h2>${esc(ts[0].topicName)}</h2>${boxes}</section>` : "";
-    }).join("") || `<p class="empty">Everything this week has a decision.</p>`;
+      const stale = ts.filter((s) => (s.kind || "stream") === "stream" && (s.sameFor || 0) >= 2 && !s.newItems && s.proposed > 0);
+      const aq = auditFor(t);
+      return boxes ? `<section class="topic" id="topic-${esc(t)}"><h2>${esc(ts[0].topicName)}</h2>
+        ${ts[0].topicDesc ? `<p class="tdesc">${esc(ts[0].topicDesc)}</p>` : ""}
+        ${stale.length ? `<p class="stale">${stale.map((s) => `${esc(s.stream)} has sat at ${s.proposed} for ${s.sameFor + 1} weeks with no new items`).join("; ")}. Should it drop a level?</p>` : ""}
+        ${aq.length ? `<div class="askbox"><b>The second check asks you:</b><ul>${aq.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+        ${boxes}</section>` : "";
+    };
+    const sameIds = signals.filter((s) => same.includes(s.topic)).map((s) => s.id);
+    const samePending = sameIds.filter(pend);
+    host.innerHTML = (w && w.note ? `<p class="sub" style="margin:0">${esc(w.note)}</p>` : "")
+      + (changed.length ? `<h2 class="bucket">Changed this week · ${changed.length} topic${changed.length === 1 ? "" : "s"}</h2>` + changed.map(one).join("") : "")
+      + (same.length ? `<details class="samebucket" ${changed.length ? "" : "open"}><summary><h2 class="bucket">Unchanged this week · ${same.length} topic${same.length === 1 ? "" : "s"}</h2><span class="sub">${same.map((t) => esc((signals.find((s) => s.topic === t) || {}).topicName || t)).join(" · ")}</span></summary>
+          <div class="samebar"><span>Any change on these? If not, approve them all at once.</span>${samePending.length ? `<button type="button" class="btn primary" data-approve-same>Approve ${samePending.length} unchanged</button>` : `<span class="pill">All decided</span>`}</div>
+          ${same.map(one).join("")}</details>` : "");
+    if (!host.textContent.trim()) host.innerHTML = `<p class="empty">Everything this week has a decision.</p>`;
+    const ab = host.querySelector("[data-approve-same]");
+    if (ab) ab.addEventListener("click", async () => {
+      ab.disabled = true; ab.textContent = "Saving…";
+      for (const id of samePending) { const s = signals.find((x) => x.id === id); await saveDecision(id, { decision: "approve", level: (s.kind === "concept" ? s.strength : s.proposed), comment: (decisions[id] && decisions[id].comment) || "" }); }
+    });
     tally();
   }
 

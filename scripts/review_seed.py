@@ -29,6 +29,23 @@ def dump(path, doc):
     with open(os.path.join(out, path), "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False)
 
+def tdesc(tid):
+    t = topics.get(tid)
+    if not t:
+        return "Signals that bear on every topic: approval of the government, events within government, coalition votes and organised forces."
+    return "; ".join(x for x in [t.get("name", ""), t.get("ministry", ""), t.get("statusLabel", "")] if x)
+
+def same_for(wid, tid, stream, level):
+    """Weeks in a row, before this one, in which the stream already sat at this level."""
+    n, k = 0, int(wid[1:]) - 1
+    i = 0 if stream == "Problem" else 1
+    while ("W%d" % k) in files:
+        lv = (files["W%d" % k].get("levels") or {}).get(tid)
+        if not lv or lv[i] != level:
+            break
+        n, k = n + 1, k - 1
+    return n
+
 def tname(tid):
     return topics[tid]["short"] if tid in topics else "Cross-cutting (approval and mood)"
 
@@ -53,7 +70,8 @@ for wid in ["W" + str(int(w.lstrip("Ww"))) for w in wanted]:
     for k, s in enumerate(W["signals"]):
         sid = f"{wid}-{s['topic']}-{s['stream']}"
         dump(f"signals/{sid}.json", dict(week=wid, kind="stream", order=order[s["topic"]] + (50 if s["stream"] == "Problem" else 99),
-                                         topic=s["topic"], topicName=tname(s["topic"]), stream=s["stream"], prev=s["prev"], proposed=s["proposed"],
+                                         topic=s["topic"], topicName=tname(s["topic"]), topicDesc=tdesc(s["topic"]), stream=s["stream"], prev=s["prev"], proposed=s["proposed"],
+                                         sameFor=same_for(wid, s["topic"], s["stream"], s["proposed"]) if s["topic"] != "Cross-cutting" else 0, newItems=len(s["items"]),
                                          concepts=s["concepts"], rationale=s["rationale"], evidence=ev(s["items"])))
         r = s.get("review")
         if r and r["decision"] != "pending":
@@ -62,7 +80,7 @@ for wid in ["W" + str(int(w.lstrip("Ww"))) for w in wanted]:
     for c in W.get("conceptSignals", []):
         n = seen[(c["topic"], c["stream"])] = seen.get((c["topic"], c["stream"]), 0) + 1
         dump(f"signals/{c['id']}.json", dict(week=wid, kind="concept", order=order.get(c["topic"], 9000) + (0 if c["stream"] == "Problem" else 51) + n,
-                                             topic=c["topic"], topicName=tname(c["topic"]), stream=c["stream"], concept=c["concept"], strength=c["strength"],
+                                             topic=c["topic"], topicName=tname(c["topic"]), topicDesc=tdesc(c["topic"]), stream=c["stream"], concept=c["concept"], strength=c["strength"],
                                              parent=f"{wid}-{c['topic']}-{c['stream']}", rationale=c["rationale"], evidence=ev(c["items"])))
         r = c.get("review")
         if r and r["decision"] != "pending":
