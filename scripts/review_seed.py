@@ -62,7 +62,10 @@ for wid in ["W" + str(int(w.lstrip("Ww"))) for w in wanted]:
     W = files[wid]
     dump(f"weeks/{wid}.json", dict(label=W["week"]["label"], start=W["week"]["start"], end=W["week"]["end"], order=int(wid[1:]),
                                    reviewStatus=W.get("reviewStatus", "proposed"), partial=bool(W.get("partial")), note=W.get("note", ""),
-                                   audit=(W.get("audit") or {}).get("forReviewer", []), frame=W.get("frame", [])))
+                                   audit=(W.get("audit") or {}).get("forReviewer", []), frame=W.get("frame", []),
+                                   reviewNote=W.get("reviewNote", ""),
+                                   topicDesc={s["topic"]: tdesc(s["topic"]) for s in W["signals"]},
+                                   sameFor={f"{s['topic']}-{s['stream']}": same_for(wid, s["topic"], s["stream"], s["proposed"]) for s in W["signals"] if s["topic"] != "Cross-cutting"}))
     order = {}
     for k, s in enumerate(W["signals"]):
         order.setdefault(s["topic"], k * 100)

@@ -479,11 +479,13 @@ h2.bucket { font-family: var(--font-display); font-size: 15px; text-transform: u
             ${streams.length ? `<div class="level-label">${checks.length ? "2 · " : ""}Overall: is this enough to drive the ${st.toLowerCase()} stream?</div>${streams.map((s) => streamCard(s, ts.some((x) => x.kind === "concept" && x.stream === st))).join("")}` : ""}
           </div></section>`;
       }).join("");
-      const stale = ts.filter((s) => (s.kind || "stream") === "stream" && (s.sameFor || 0) >= 2 && !s.newItems && s.proposed > 0);
+      const sf = (s) => s.sameFor != null ? s.sameFor : ((w && w.sameFor) || {})[s.topic + "-" + s.stream] || 0;
+      const stale = ts.filter((s) => (s.kind || "stream") === "stream" && sf(s) >= 2 && !(s.evidence || []).length && s.proposed > 0);
+      const desc = ts[0].topicDesc || ((w && w.topicDesc) || {})[t] || "";
       const aq = auditFor(t);
       return boxes ? `<section class="topic" id="topic-${esc(t)}"><h2>${esc(ts[0].topicName)}</h2>
-        ${ts[0].topicDesc ? `<p class="tdesc">${esc(ts[0].topicDesc)}</p>` : ""}
-        ${stale.length ? `<p class="stale">${stale.map((s) => `${esc(s.stream)} has sat at ${s.proposed} for ${s.sameFor + 1} weeks with no new items`).join("; ")}. Should it drop a level?</p>` : ""}
+        ${desc ? `<p class="tdesc">${esc(desc)}</p>` : ""}
+        ${stale.length ? `<p class="stale">${stale.map((s) => `${esc(s.stream)} has sat at ${s.proposed} for ${sf(s) + 1} weeks with no new items`).join("; ")}. Should it drop a level?</p>` : ""}
         ${aq.length ? `<div class="askbox"><b>The second check asks you:</b><ul>${aq.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         ${boxes}</section>` : "";
     };
